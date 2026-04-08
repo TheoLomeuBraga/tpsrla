@@ -78,8 +78,8 @@ tpsrla_Mesh *load_mesh(const char *filename) {
             }
 
             if (mi.t) {
-              vert->uv_1[0] = m->texcoords[2 * mi.t + 0];
-              vert->uv_1[1] = m->texcoords[2 * mi.t + 1];
+              vert->uv_1[0] = 1.0 - m->texcoords[2 * mi.t + 0];
+              vert->uv_1[1] = 1.0 - m->texcoords[2 * mi.t + 1];
             }
 
             if (mi.n) {

@@ -1,6 +1,8 @@
 #include <stdio.h>
 
 #include "cglm/cglm.h"
+#include "cglm/types.h"
+#include "cglm/vec3.h"
 #include "tpsrla/tpsrla.h"
 
 #include "loaders.h"
@@ -9,6 +11,7 @@
 #include <SDL3_image/SDL_image.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <stdlib.h>
+#include <string.h>
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>
 
@@ -53,6 +56,44 @@ void draw_fps() {
   TTF_DestroyText(text);
 }
 
+tpsrla_Vertex vert(tpsrla_Context *ctx, const tpsrla_Vertex *vertex,
+                   const void *material_data) {
+  tpsrla_Vertex ret;
+  memcpy(&ret, vertex, sizeof(tpsrla_Vertex));
+  float offset = sin(TIME * 4) * 0.05;
+  vec3 offset_vec = {vertex->normal[0] * offset, vertex->normal[1] * offset,
+                     vertex->normal[2] * offset};
+  glm_vec3_add(ret.position, offset_vec, ret.position);
+  return ret;
+}
+
+float absf(float f){
+    if(f<0.0){
+        return -f;
+    }
+    return f;
+}
+tpsrla_Color frag(tpsrla_Context *ctx, const tpsrla_Vertex *pixel,
+                  const void *material_data) {
+
+                      unsigned char times[3] = {
+                          (absf(sin(TIME)) * 255.0),
+                          (absf(sin(TIME*2)) * 255.0),
+                          (absf(sin(TIME*4)) * 255.0),
+                      };
+
+
+
+
+  tpsrla_Texture *tex = (tpsrla_Texture*)material_data;
+
+  //tpsrla_Color ret = {(pixel->uv_1[0]*255.0), (pixel->uv_1[1]*255.0), 0, 255};
+  tpsrla_Color ret =  tpsrla_texture_sample(tex, CLOSEST, pixel->uv_1);
+  return ret;
+}
+
+tpsrla_Material material = {vert, frag, NULL};
+
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
   SDL_Init(SDL_INIT_VIDEO);
@@ -81,6 +122,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
   test_texture = load_texture("assets/test_texture.png");
   test_mesh = load_mesh("assets/test_mesh.obj");
+
+  material.material_data = test_texture;
 
   return SDL_APP_CONTINUE;
 }
@@ -153,14 +196,16 @@ void draw_test() {
 
   mat4 transform;
   glm_mat4_identity(transform);
-  vec3 pos = {0, sin(TIME*2)*0.1, -2};
+  vec3 pos = {0, sin(TIME * 2) * 0.1, -2};
   glm_translate(transform, pos);
-  glm_rotate_y(transform, sin(TIME)+3.14, transform);
+  glm_rotate_y(transform, sin(TIME) + 3.14, transform);
   tpsrla_set_transform_matrix(ctx, &transform[0][0]);
 
   tpsrla_set_depth_mode(ctx, LESS);
 
   tpsrla_set_cull_mode(ctx, FRONT);
+
+  tpsrla_set_material(ctx, &material);
 
   tpsrla_draw_mesh(ctx, test_mesh);
 }

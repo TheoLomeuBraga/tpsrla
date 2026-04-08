@@ -155,15 +155,14 @@ void tpsrla_delete_depth_buffer(tpsrla_DepthBuffer *depth_buffer) {
   free(depth_buffer);
 }
 
-unsigned char tpsrla_depth_buffer_get_depth(tpsrla_DepthBuffer *depth_buffer, int x,
-                                    int y) {
+unsigned char tpsrla_depth_buffer_get_depth(tpsrla_DepthBuffer *depth_buffer,
+                                            int x, int y) {
 
   unsigned char ret = 0;
   int _x = CLAMP(x, 0, depth_buffer->width - 1);
   int _y = CLAMP(y, 0, depth_buffer->height - 1);
 
   int offset = (_y * depth_buffer->width + _x);
-
 
   return depth_buffer->data[offset];
 }
@@ -177,7 +176,6 @@ void tpsrla_depth_buffer_set_depth(tpsrla_DepthBuffer *depth_buffer, int x,
 
   depth_buffer->data[offset] = depth;
 }
-
 
 struct tpsrla_Context {
   tpsrla_Texture *color_buffer;
@@ -206,6 +204,7 @@ tpsrla_Context *tpsrla_new_context(int width, int height) {
   ret->color_write = true;
   ret->color_write = true;
   ret->clear_depth = 0;
+  ret->material = NULL;
   return ret;
 }
 void tpsrla_delete_context(tpsrla_Context *ctx) {
@@ -242,8 +241,12 @@ void tpsrla_set_cull_mode(tpsrla_Context *ctx, tpsrla_CullMode mode) {
   ctx->cull_mode = mode;
 }
 
-void tpsrla_set_depth_write(tpsrla_Context *ctx, bool on){ctx->depth_write = on;}
-void tpsrla_set_color_write(tpsrla_Context *ctx, bool on){ctx->color_write = on;}
+void tpsrla_set_depth_write(tpsrla_Context *ctx, bool on) {
+  ctx->depth_write = on;
+}
+void tpsrla_set_color_write(tpsrla_Context *ctx, bool on) {
+  ctx->color_write = on;
+}
 
 tpsrla_Texture *tpsrla_get_color_buffer(tpsrla_Context *ctx) {
   return ctx->color_buffer;
@@ -254,7 +257,9 @@ tpsrla_DepthBuffer *tpsrla_get_depth_buffer(tpsrla_Context *ctx) {
 
 void tpsrla_draw_pixel(tpsrla_Context *ctx, const int *position,
                        const tpsrla_Color *color) {
-if(!ctx->color_write){return;}
+  if (!ctx->color_write) {
+    return;
+  }
   tpsrla_texture_set_color(ctx->color_buffer, position[0], position[1], color);
 }
 
@@ -265,7 +270,9 @@ void iswap(int *a, int *b) {
 }
 void tpsrla_draw_line(tpsrla_Context *ctx, const int *position_a,
                       const int *position_b, const tpsrla_Color *color) {
-                          if(!ctx->color_write){return;}
+  if (!ctx->color_write) {
+    return;
+  }
   int ax = position_a[0];
   int ay = position_a[1];
   int bx = position_b[0];
@@ -299,7 +306,9 @@ void tpsrla_draw_line(tpsrla_Context *ctx, const int *position_a,
 
 void tpsrla_draw_box(tpsrla_Context *ctx, const int *position_a,
                      const int *position_b, const tpsrla_Color *color) {
-                         if(!ctx->color_write){return;}
+  if (!ctx->color_write) {
+    return;
+  }
   int ax = position_a[0];
   int ay = position_a[1];
   int bx = position_b[0];
@@ -314,7 +323,9 @@ void tpsrla_draw_box(tpsrla_Context *ctx, const int *position_a,
 
 void tpsrla_draw_texture(tpsrla_Context *ctx, const int *position,
                          const int *rect, const tpsrla_Texture *texture) {
-if(!ctx->color_write){return;}
+  if (!ctx->color_write) {
+    return;
+  }
   if (rect == NULL) {
     for (int x = 0; x < texture->width; x++) {
       for (int y = 0; y < texture->height; y++) {
@@ -339,7 +350,9 @@ void tpsrla_draw_texture_with_color(tpsrla_Context *ctx, const int *position,
                                     const int *rect,
                                     const tpsrla_Texture *texture,
                                     const tpsrla_Color *color) {
-                                        if(!ctx->color_write){return;}
+  if (!ctx->color_write) {
+    return;
+  }
 
   if (rect == NULL) {
     for (int x = 0; x < texture->width; x++) {
@@ -409,18 +422,67 @@ float signed_triangle_area(int ax, int ay, int bx, int by, int cx, int cy) {
                (ay - cy) * (ax + cx));
 }
 
-bool pass_on_deep_test(tpsrla_Context *ctx , unsigned char last, unsigned char current){
-    if(ctx->depth_mode == LESS){
-        return last < current;
-    }
-    else if(ctx->depth_mode == GREATER){
-        return last > current;
-    }
-    return true;
+bool pass_on_deep_test(tpsrla_Context *ctx, unsigned char last,
+                       unsigned char current) {
+  if (ctx->depth_mode == LESS) {
+    return last < current;
+  } else if (ctx->depth_mode == GREATER) {
+    return last > current;
+  }
+  return true;
 }
 
-void triangle(tpsrla_Context *ctx, int ax, int ay,int az, int bx, int by,int bz, int cx,
-              int cy,int cz) {
+tpsrla_Vertex vertex_multply(const tpsrla_Vertex *vert, float mul) {
+  tpsrla_Vertex ret;
+
+  ret.position[0] = vert->position[0] * mul;
+  ret.position[1] = vert->position[1] * mul;
+  ret.position[2] = vert->position[2] * mul;
+
+  ret.normal[0] = vert->normal[0] * mul;
+  ret.normal[1] = vert->normal[1] * mul;
+  ret.normal[2] = vert->normal[2] * mul;
+
+  ret.uv_1[0] = vert->uv_1[0] * mul;
+  ret.uv_1[1] = vert->uv_1[1] * mul;
+
+  ret.uv_2[0] = vert->uv_2[0] * mul;
+  ret.uv_2[1] = vert->uv_2[1] * mul;
+
+  ret.color[0] = vert->color[0] * mul;
+  ret.color[1] = vert->color[1] * mul;
+  ret.color[2] = vert->color[2] * mul;
+
+  return ret;
+}
+
+tpsrla_Vertex vertex_add(const tpsrla_Vertex *a, const tpsrla_Vertex *b) {
+  tpsrla_Vertex ret;
+
+  ret.position[0] = a->position[0] + b->position[0];
+  ret.position[1] = a->position[1] + b->position[1];
+  ret.position[2] = a->position[2] + b->position[2];
+
+  ret.normal[0] = a->normal[0] + b->normal[0];
+  ret.normal[1] = a->normal[1] + b->normal[1];
+  ret.normal[2] = a->normal[2] + b->normal[2];
+
+  ret.uv_1[0] = a->uv_1[0] + b->uv_1[0];
+  ret.uv_1[1] = a->uv_1[1] + b->uv_1[1];
+
+  ret.uv_2[0] = a->uv_2[0] + b->uv_2[0];
+  ret.uv_2[1] = a->uv_2[1] + b->uv_2[1];
+
+  ret.color[0] = a->color[0] + b->color[0];
+  ret.color[1] = a->color[1] + b->color[1];
+  ret.color[2] = a->color[2] + b->color[2];
+
+  return ret;
+}
+
+void triangle(tpsrla_Context *ctx, int ax, int ay, int az, int bx, int by,
+              int bz, int cx, int cy, int cz,
+              const tpsrla_Vertex *vert_1,const tpsrla_Vertex *vert_2,const tpsrla_Vertex *vert_3) {
   int bbminx = MIN(MIN(ax, bx), cx);
   int bbminy = MIN(MIN(ay, by), cy);
   int bbmaxx = MAX(MAX(ax, bx), cx);
@@ -433,7 +495,9 @@ void triangle(tpsrla_Context *ctx, int ax, int ay,int az, int bx, int by,int bz,
     return;
   }
 
-  if(total_area == 0){return;}
+  if (total_area == 0) {
+    return;
+  }
 
   for (int x = bbminx; x <= bbmaxx; x++) {
     for (int y = bbminy; y <= bbmaxy; y++) {
@@ -445,22 +509,43 @@ void triangle(tpsrla_Context *ctx, int ax, int ay,int az, int bx, int by,int bz,
         continue;
       }
 
-      unsigned char last_z = tpsrla_depth_buffer_get_depth(ctx->depth_buffer,x,y);
+      unsigned char last_z =
+          tpsrla_depth_buffer_get_depth(ctx->depth_buffer, x, y);
       unsigned char z = (alpha * az + beta * bz + gamma * cz);
-      if(!pass_on_deep_test(ctx,last_z,z)){continue;}
-
-
-      if(ctx->depth_buffer){
-          tpsrla_depth_buffer_set_depth(ctx->depth_buffer, x,y, z);
+      if (!pass_on_deep_test(ctx, last_z, z)) {
+        continue;
       }
 
-      if(ctx->color_write){
-          tpsrla_Color new_color = {TPSRLA_FLOAT_TO_BYTE(alpha),
-                                    TPSRLA_FLOAT_TO_BYTE(beta),
-                                    TPSRLA_FLOAT_TO_BYTE(gamma), 255};
-          tpsrla_texture_set_color(ctx->color_buffer, x, y, &new_color);
+      if (ctx->depth_buffer) {
+        tpsrla_depth_buffer_set_depth(ctx->depth_buffer, x, y, z);
       }
 
+      if (ctx->color_write) {
+
+        if (ctx->material == NULL || ctx->material->fragment_shader == NULL) {
+
+          tpsrla_Color debug_color = {TPSRLA_FLOAT_TO_BYTE(alpha),
+                                      TPSRLA_FLOAT_TO_BYTE(beta),
+                                      TPSRLA_FLOAT_TO_BYTE(gamma), 255};
+          tpsrla_texture_set_color(ctx->color_buffer, x, y, &debug_color);
+        } else {
+
+
+
+            tpsrla_Vertex a = vertex_multply(vert_1, alpha);
+            tpsrla_Vertex b = vertex_multply(vert_2, beta);
+            tpsrla_Vertex c = vertex_multply(vert_3, gamma);
+
+            //printf("%f %f %f\n",alpha,beta,gamma);
+
+            tpsrla_Vertex pixel_vertex = vertex_add(&a, &b);
+            pixel_vertex = vertex_add(&pixel_vertex, &c);
+
+            tpsrla_Color color = ctx->material->fragment_shader(
+                ctx, &pixel_vertex, ctx->material->material_data);
+            tpsrla_texture_set_color(ctx->color_buffer, x, y, &color);
+        }
+      }
     }
   }
 }
@@ -480,9 +565,22 @@ void tpsrla_draw_polygon(tpsrla_Context *ctx, const tpsrla_Vertex *vert_1,
 
   float positions[3][4];
 
-  glm_mat4_mulv(mvp, (vec4)SET_VEC_W(vert_1->position, 1.0), positions[0]);
-  glm_mat4_mulv(mvp, (vec4)SET_VEC_W(vert_2->position, 1.0), positions[1]);
-  glm_mat4_mulv(mvp, (vec4)SET_VEC_W(vert_3->position, 1.0), positions[2]);
+  if (ctx->material == NULL || ctx->material->vertex_shader == NULL) {
+    glm_mat4_mulv(mvp, (vec4)SET_VEC_W(vert_1->position, 1.0), positions[0]);
+    glm_mat4_mulv(mvp, (vec4)SET_VEC_W(vert_2->position, 1.0), positions[1]);
+    glm_mat4_mulv(mvp, (vec4)SET_VEC_W(vert_3->position, 1.0), positions[2]);
+
+  } else {
+
+    tpsrla_Vertex new_v[3] = {
+        ctx->material->vertex_shader(ctx, vert_1, ctx->material->material_data),
+        ctx->material->vertex_shader(ctx, vert_2, ctx->material->material_data),
+        ctx->material->vertex_shader(ctx, vert_3, ctx->material->material_data),
+    };
+    glm_mat4_mulv(mvp, (vec4)SET_VEC_W(new_v[0].position, 1.0), positions[0]);
+    glm_mat4_mulv(mvp, (vec4)SET_VEC_W(new_v[1].position, 1.0), positions[1]);
+    glm_mat4_mulv(mvp, (vec4)SET_VEC_W(new_v[2].position, 1.0), positions[2]);
+  }
 
   int pixel_poses[3][3];
 
@@ -490,21 +588,19 @@ void tpsrla_draw_polygon(tpsrla_Context *ctx, const tpsrla_Vertex *vert_1,
 
     float w = positions[i][3];
 
-    float pos[3] = {positions[i][0], -positions[i][1],w};
+    float pos[3] = {positions[i][0], -positions[i][1], w};
 
-    pixel_poses[i][0] =
-        (int)((pos[0] + 1.0) * ctx->color_buffer->width/2);
-    pixel_poses[i][1] =
-        (int)((pos[1] + 1.0) * ctx->color_buffer->height/2);
-    pixel_poses[i][2] =
-        (int)MAX(((pos[2] + 1.0) * 255.0/2),0.0);
+    pixel_poses[i][0] = (int)((pos[0] + 1.0) * ctx->color_buffer->width / 2);
+    pixel_poses[i][1] = (int)((pos[1] + 1.0) * ctx->color_buffer->height / 2);
+    pixel_poses[i][2] = (int)MAX(((pos[2] + 1.0) * 255.0 / 2), 0.0);
   }
 
-
-
-  triangle(ctx, pixel_poses[0][0], pixel_poses[0][1],pixel_poses[0][2],
-      pixel_poses[1][0], pixel_poses[1][1], pixel_poses[1][2],
-      pixel_poses[2][0], pixel_poses[2][1], pixel_poses[2][2]);
+  triangle(ctx, pixel_poses[0][0], pixel_poses[0][1], pixel_poses[0][2],
+           pixel_poses[1][0], pixel_poses[1][1], pixel_poses[1][2],
+           pixel_poses[2][0], pixel_poses[2][1], pixel_poses[2][2],
+           vert_1,
+           vert_2,
+           vert_3);
 }
 
 void tpsrla_draw_mesh(tpsrla_Context *ctx, const tpsrla_Mesh *mesh) {
