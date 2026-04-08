@@ -1,0 +1,15 @@
+[submodule "tests/libs/sdl"]
+	path = tests/libs/sdl
+	url = https://github.com/libsdl-org/SDL.git
+[submodule "tests/libs/sdl_image"]
+	path = tests/libs/sdl_image
+	url = https://github.com/libsdl-org/SDL_image.git
+[submodule "libs/cglm"]
+	path = libs/cglm
+	url = https://github.com/recp/cglm.git
+[submodule "libs/c_thread_pool"]
+	path = libs/c_thread_pool
+	url = https://github.com/Pithikos/C-Thread-Pool.git
+[submodule "tests/libs/sdl_ttf"]
+	path = tests/libs/sdl_ttf
+	url = https://github.com/libsdl-org/SDL_ttf.git
