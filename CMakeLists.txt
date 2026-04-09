@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.10)
 project(tpsrla C)
 set(CMAKE_C_STANDARD 99)
 
-set(BUILD_TESTS ON)
+option(BUILD_TESTS ON)
 
 add_subdirectory(libs/cglm)
 
-file(GLOB TPSRLA_SRCS "src/*.c")
+set(TPSRLA_SRCS "src/tpsrla.c")
 file(APPEND TPSRLA_SRCS libs/c_thread_pool/thpool.c)
 add_library(tpsrla STATIC ${TPSRLA_SRCS})
 target_compile_options(tpsrla PRIVATE -O3)
@@ -14,6 +14,8 @@ target_link_libraries(tpsrla PRIVATE cglm)
 include_directories(src libs/c_thread_pool libs/cglm/include include)
 
 if(BUILD_TESTS)
+
+  set(DCMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 
   file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/tests/assets DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 

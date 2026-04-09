@@ -1,5 +1,5 @@
 #include "tpsrla/tpsrla.h"
-// #include "thpool.h"
+
 #include "cglm/cglm.h"
 #include "cglm/mat4.h"
 #include <math.h>
@@ -7,6 +7,10 @@
 #include <string.h>
 
 #include <stdio.h>
+
+#ifdef TPSRLA_MULT_THREAD_OPTIMIZATIONS
+#include "thpool.h"
+#endif
 
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
@@ -98,7 +102,7 @@ tpsrla_Color tpsrla_texture_sample(const tpsrla_Texture *texture,
                                    tpsrla_SampleMode mode, const float *uv) {
   tpsrla_Color ret = {0, 0, 0, 255};
 
-  float fixed_uv[2] = {uv[0], uv[1]};
+  float fixed_uv[2] = {uv[0], 1.0 - uv[1]};
   fixed_uv[0] = fmod(fixed_uv[0], 1.0);
   if (fixed_uv[0] < 0) {
     fixed_uv[0] = 1.0 + fixed_uv[0];
@@ -489,9 +493,9 @@ void triangle(tpsrla_Context *ctx, int ax, int ay, int az, int bx, int by,
   int bbmaxy = MAX(MAX(ay, by), cy);
   float total_area = signed_triangle_area(ax, ay, bx, by, cx, cy);
 
-  if (ctx->cull_mode == FRONT && total_area < 1) {
+  if (ctx->cull_mode == FRONT && !(total_area < 1)) {
     return;
-  } else if (ctx->cull_mode == BACK && !(total_area < 1)) {
+  } else if (ctx->cull_mode == BACK && (total_area < 1)) {
     return;
   }
 
@@ -588,7 +592,8 @@ void tpsrla_draw_polygon(tpsrla_Context *ctx, const tpsrla_Vertex *vert_1,
 
     float w = positions[i][3];
 
-    float pos[3] = {positions[i][0], -positions[i][1], w};
+    //todo fix
+    float pos[3] = {-positions[i][0], -positions[i][1], w};
 
     pixel_poses[i][0] = (int)((pos[0] + 1.0) * ctx->color_buffer->width / 2);
     pixel_poses[i][1] = (int)((pos[1] + 1.0) * ctx->color_buffer->height / 2);

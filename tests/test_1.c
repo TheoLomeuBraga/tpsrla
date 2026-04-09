@@ -1,8 +1,11 @@
 #include <stdio.h>
 
+#include "cglm/cam.h"
 #include "cglm/cglm.h"
 #include "cglm/types.h"
 #include "cglm/vec3.h"
+
+#define TPSRLA_MULT_THREAD_OPTIMIZATIONS
 #include "tpsrla/tpsrla.h"
 
 #include "loaders.h"
@@ -10,10 +13,10 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 #include <SDL3_ttf/SDL_ttf.h>
-#include <stdlib.h>
-#include <string.h>
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL_main.h>
+
+#include <string.h>
 
 #define TIME ((float)SDL_GetTicks() / 1000.0)
 
@@ -86,9 +89,7 @@ tpsrla_Color frag(tpsrla_Context *ctx, const tpsrla_Vertex *pixel,
 
 
   tpsrla_Texture *tex = (tpsrla_Texture*)material_data;
-
-  //tpsrla_Color ret = {(pixel->uv_1[0]*255.0), (pixel->uv_1[1]*255.0), 0, 255};
-  tpsrla_Color ret =  tpsrla_texture_sample(tex, CLOSEST, pixel->uv_1);
+  tpsrla_Color ret =  tpsrla_texture_sample(tex, LINEAR, pixel->uv_1);
   return ret;
 }
 
@@ -188,6 +189,8 @@ void draw_test() {
   mat4 view;
   glm_mat4_inv_fast(transform_camera, view);
   tpsrla_set_view_matrix(ctx, &view[0][0]);
+
+  //glm_look((vec3){0.0,0.0,0.0}, (vec3){1.0,0.0,0.0}, (vec3){0.0,0.0,0.0}, view);
 
   mat4 projection;
   glm_perspective(glm_rad(90.0), (float)window_size[0] / (float)window_size[1],
