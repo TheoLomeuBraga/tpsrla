@@ -28,7 +28,8 @@ SDL_Renderer *sdl_render;
 TTF_TextEngine *text_engine;
 TTF_Font *font;
 
-const int window_size[2] = {640, 480};
+//const int window_size[2] = {640, 480};
+const int window_size[2] = {1080, 720};
 const int pich = window_size[0] * 4;
 
 tpsrla_Context *ctx;

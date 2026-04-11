@@ -2,18 +2,18 @@ cmake_minimum_required(VERSION 3.10)
 project(tpsrla C)
 set(CMAKE_C_STANDARD 99)
 
-option(BUILD_TESTS ON)
+option(TPSRLA_BUILD_TESTS "build tests" ON)
 
 add_subdirectory(libs/cglm)
 
-set(TPSRLA_SRCS "src/tpsrla.c")
-file(APPEND TPSRLA_SRCS libs/c_thread_pool/thpool.c)
+set(TPSRLA_SRCS "src/tpsrla.c" "libs/c_thread_pool/thpool.c")
 add_library(tpsrla STATIC ${TPSRLA_SRCS})
 target_compile_options(tpsrla PRIVATE -O3)
+
 target_link_libraries(tpsrla PRIVATE cglm)
 include_directories(src libs/c_thread_pool libs/cglm/include include)
 
-if(BUILD_TESTS)
+if(TPSRLA_BUILD_TESTS)
 
   set(DCMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 
@@ -24,6 +24,7 @@ if(BUILD_TESTS)
   set(BUILD_SHARED_LIBS OFF)
   set(SDLTTF_VENDORED OFF)
   set(SDLTTF_HARFBUZZ OFF)
+  set(SDLIMAGE_BUILD_SHARED_LIBS OFF)
 
   add_subdirectory(tests/libs/sdl)
   add_subdirectory(tests/libs/sdl_image)
@@ -38,11 +39,11 @@ if(BUILD_TESTS)
   include
   )
 
+  set(BASE_EXAMPLE_LIBS tpsrla SDL3::SDL3-static SDL3_image::SDL3_image-static SDL3_ttf::SDL3_ttf-static cglm)
 
-  set(SDLIMAGE_BUILD_SHARED_LIBS OFF)
 
   add_executable(test_1 tests/test_1.c)
-  target_link_libraries(test_1 PRIVATE tpsrla SDL3::SDL3-static SDL3_image::SDL3_image-static SDL3_ttf::SDL3_ttf-static cglm)
+  target_link_libraries(test_1 PRIVATE ${BASE_EXAMPLE_LIBS})
   target_compile_options(test_1 PRIVATE -O3)
 
   if(WIN32)
