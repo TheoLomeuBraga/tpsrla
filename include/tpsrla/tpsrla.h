@@ -1,6 +1,8 @@
 #ifndef TPSRLA_H
 #define TPSRLA_H
 
+#define TPSRLA_THREAD_COUNT 4
+
 #include <stdbool.h>
 #ifdef __cplusplus
 extern "C" {
@@ -149,6 +151,10 @@ void tpsrla_draw_polygon(tpsrla_Context *ctx, const tpsrla_Vertex *vert_1,
                          const tpsrla_Vertex *vert_3);
 
 void tpsrla_draw_mesh(tpsrla_Context *ctx, const tpsrla_Mesh *mesh);
+
+
+#ifdef TPSRLA_THREAD_COUNT
+#endif
 
 #ifdef __cplusplus
 }

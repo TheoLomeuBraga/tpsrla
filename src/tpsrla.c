@@ -200,9 +200,6 @@ struct tpsrla_Context {
 
   bool color_write;
   bool depth_write;
-  #ifdef  TPSRLA_THREAD_COUNT
-  threadpool tp;
-  #endif
 };
 
 tpsrla_Context *tpsrla_new_context(int width, int height) {
@@ -213,17 +210,11 @@ tpsrla_Context *tpsrla_new_context(int width, int height) {
   ret->color_write = true;
   ret->clear_depth = 0;
   ret->material = NULL;
-  #ifdef  TPSRLA_THREAD_COUNT
-  ret->tp = thpool_init(TPSRLA_THREAD_COUNT);
-  #endif
   return ret;
 }
 void tpsrla_delete_context(tpsrla_Context *ctx) {
   tpsrla_delete_texture(ctx->color_buffer);
   tpsrla_delete_depth_buffer(ctx->depth_buffer);
-  #ifdef  TPSRLA_THREAD_COUNT
-  thpool_destroy(ctx->tp);
-  #endif
   free(ctx);
 }
 
